@@ -328,9 +328,17 @@ class LanguagePack::Ruby < LanguagePack::Base
 
       warn("Your BUNDLE_WITHOUT contains a space, we are converting it to a colon `:` BUNDLE_WITHOUT=#{ENV["BUNDLE_WITHOUT"]}", inline: true)
     end
-    ENV["BUNDLE_PATH"] = "vendor/bundle"
     ENV["BUNDLE_BIN"] = "vendor/bundle/bin"
-    ENV["BUNDLE_DEPLOYMENT"] = "1"
+    # Allow BUNDLE_DEPLOYMENT to be overridden via env vars (e.g. the local
+    # Docker dev container sets it empty to run in non-deployment mode, leaving
+    # BUNDLE_PATH unset so gems install in the container, not in vendor/bundle).
+    bundle_deployment = ENV["BUNDLE_DEPLOYMENT"] || user_env_hash["BUNDLE_DEPLOYMENT"]
+    if bundle_deployment&.empty?
+      ENV.delete("BUNDLE_DEPLOYMENT")
+    else
+      ENV["BUNDLE_DEPLOYMENT"] = bundle_deployment || "1"
+      ENV["BUNDLE_PATH"] = "vendor/bundle"
+    end
   end
 
   # Sets up the environment variables for subsequent processes run by
